@@ -1,0 +1,82 @@
+version: "3.9"
+
+services:
+  # MongoDB
+  mongo:
+    image: mongo:6.0
+    container_name: mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+
+  # RabbitMQ
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq
+    ports:
+      - "5672:5672"     # RabbitMQ main port
+      - "15672:15672"   # Management UI
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+
+  # Customer Service
+  customer-service:
+    build: ./services/customer-service
+    container_name: customer-service
+    ports:
+      - "3001:3001"
+    env_file:
+      - ./services/customer-service/.env
+    depends_on:
+      - mongo
+
+  # Product Service
+  product-service:
+    build: ./services/product-service
+    container_name: product-service
+    ports:
+      - "3002:3002"
+    env_file:
+      - ./services/product-service/.env
+    depends_on:
+      - mongo
+
+  # Order Service
+  order-service:
+    build: ./services/order-service
+    container_name: order-service
+    ports:
+      - "3003:3003"
+    env_file:
+      - ./services/order-service/.env
+    depends_on:
+      - mongo
+      - rabbitmq
+
+  # Payment Service
+  payment-service:
+    build: ./services/payment-service
+    container_name: payment-service
+    ports:
+      - "3004:3004"
+    env_file:
+      - ./services/payment-service/.env
+    depends_on:
+      - mongo
+      - rabbitmq
+
+  # Payment Worker
+  payment-worker:
+    build: ./services/payment-worker
+    container_name: payment-worker
+    env_file:
+      - ./services/payment-worker/.env
+    depends_on:
+      - mongo
+      - rabbitmq
+
+# Volumes for persistent data
+volumes:
+  mongo-data:
